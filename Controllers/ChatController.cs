@@ -11,11 +11,14 @@ namespace OrderAssistant.Controllers
     {
         private readonly IChatClient _chatClient;
         private readonly ChatHistoryStore _chatHistoryStore;
+        private readonly OrderService _orderService;
 
-        public ChatController(IChatClient chatClient, ChatHistoryStore chatHistoryStore)
+        public ChatController(IChatClient chatClient, ChatHistoryStore chatHistoryStore,
+            OrderService orderService)
         {
             _chatClient = chatClient;
             _chatHistoryStore = chatHistoryStore;
+            _orderService = orderService;
         }
 
         [HttpPost]
@@ -28,22 +31,27 @@ namespace OrderAssistant.Controllers
 
             var chatId = chatRequest.ConversationId ?? Guid.NewGuid().ToString();
 
-            //List<ChatMessage> messages = [
-            //    new(ChatRole.System,
-            //        "You are an order support assistant. Reply briefly in the user's language. Do not guess."),
-            //        new(ChatRole.User, chatRequest.Message)
-            //        ];
-
-            //var response = await _chatClient.GetResponseAsync(chatRequest.ToString(), null, cancellationToken);
-            //return Ok(new { conversationId = chatId, reply = response.Text });
-
-            var history = _chatHistoryStore.GetOrCreate(chatId, "You are an order support assistant. Reply briefly in the user's language. Do not guess.");
+            //Get or create history to remember the conversation
+            var history = _chatHistoryStore.GetOrCreate(chatId, 
+                "You are an order support assistant. Reply briefly in the user's language. Do not guess.");
+            
             _chatHistoryStore.Add(history, ChatRole.User, chatRequest.Message);
 
-            var response = await _chatClient.GetResponseAsync(
-                history, cancellationToken: cancellationToken);
+            //add tool if message has any digit - a guard to avoid tool call if no order id available in message
+            var options = new ChatOptions { Temperature = 0 };
 
-            //Add reply in chat
+            if (chatRequest.Message.Any(char.IsDigit))
+            {
+                options.Tools = [AIFunctionFactory.Create(_orderService.GetOrderStatus)];
+            }
+
+            var response = await _chatClient.GetResponseAsync(
+                history, options, cancellationToken: cancellationToken);
+
+            //response.Messages holds the tool calling details
+            Console.WriteLine(response.Messages);
+
+            //Add response in history
             _chatHistoryStore.Add(history, ChatRole.Assistant, response.Text);
 
             return Ok(new { conversationId = chatId, reply = response.Text });

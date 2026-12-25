@@ -12,9 +12,9 @@ namespace OrderAssistant.Services
             new(103, "Pickup pending", 1500)
         ];
 
-        [Description("Gets the current status of a customer's order by its order ID.")]
+        [Description("Gets order status. Use only when the user asks about an order and has given a numeric order ID. Never guess the ID.")]
         public string GetOrderStatus(
-            [Description("Numeric order ID, for example 101")] int orderId)
+            [Description("Order ID exactly as given by the user")] int orderId)
         {
             var orderRecord = orders.FirstOrDefault(x=>x.Id== orderId);
             if(orderRecord != null)

@@ -17,7 +17,9 @@ builder.Services.AddSingleton<IChatClient>(_ =>
     var model = builder.Configuration["Ollama:Model"]
         ?? throw new InvalidOperationException("Ollama:Model missing");
 
-    return new OllamaApiClient(new Uri(url), model);
+    return new ChatClientBuilder(new OllamaApiClient(new Uri(url), model))
+        .UseFunctionInvocation()
+        .Build();
 });
 
 builder.Services.AddSingleton<ChatHistoryStore>();
