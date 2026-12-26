@@ -1,5 +1,7 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using OllamaSharp;
+using OrderAssistant.Data;
 using OrderAssistant.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,8 +24,11 @@ builder.Services.AddSingleton<IChatClient>(_ =>
         .Build();
 });
 
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
 builder.Services.AddSingleton<ChatHistoryStore>();
-builder.Services.AddSingleton<OrderService>();
+builder.Services.AddScoped<OrderService>();
 
 var app = builder.Build();
 

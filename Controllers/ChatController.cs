@@ -32,8 +32,8 @@ namespace OrderAssistant.Controllers
             var chatId = chatRequest.ConversationId ?? Guid.NewGuid().ToString();
 
             //Get or create history to remember the conversation
-            var history = _chatHistoryStore.GetOrCreate(chatId, 
-                "You are an order support assistant. Reply briefly in the user's language. Do not guess.");
+            var history = _chatHistoryStore.GetOrCreate(chatId,
+                "You are an order support assistant. Reply briefly in the user's language. Do not guess. Always report the order status exactly as the latest tool result returns it, even if an earlier reply said something else. Do not mention websites or apps.");
             
             _chatHistoryStore.Add(history, ChatRole.User, chatRequest.Message);
 
@@ -42,7 +42,7 @@ namespace OrderAssistant.Controllers
 
             if (chatRequest.Message.Any(char.IsDigit))
             {
-                options.Tools = [AIFunctionFactory.Create(_orderService.GetOrderStatus)];
+                options.Tools = [AIFunctionFactory.Create(_orderService.GetOrderStatusAsync)];
             }
 
             var response = await _chatClient.GetResponseAsync(
