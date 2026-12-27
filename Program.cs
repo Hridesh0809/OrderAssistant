@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using OllamaSharp;
 using OrderAssistant.Data;
+using OrderAssistant.Messaging;
 using OrderAssistant.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,6 +30,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddSingleton<ChatHistoryStore>();
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddSingleton<OrderStatusProducer>();
+builder.Services.AddHostedService<OrderStatusConsumer>();
 
 var app = builder.Build();
 
