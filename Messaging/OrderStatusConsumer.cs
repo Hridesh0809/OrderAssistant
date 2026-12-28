@@ -47,7 +47,8 @@ namespace OrderAssistant.Messaging
                     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
                     await db.Orders
-                        .Where(o => o.Id == evt.OrderId)
+                        .Where(o => o.Id == evt.OrderId &&
+                            (evt.Status != "Cancelled" || o.Status == "Pending"))
                         .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, evt.Status), ct);
 
                     consumer.Commit(result);

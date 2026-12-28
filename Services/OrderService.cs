@@ -31,5 +31,31 @@ namespace OrderAssistant.Services
 
             return "Order not found";
         }
+
+
+        [Description("Checks whether an order can be cancelled. Use only when the user asks to cancel an order. This does not cancel it.")]
+        public async Task<string> CheckCancellationAsync(
+            [Description("Order ID exactly as given by the user")] int orderId,
+            CancellationToken cancellationToken = default)
+        {
+            var order = await _context.Orders
+                .AsNoTracking()
+                .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+
+            if (order is null) return "Order not found";
+
+            return order.Status == "Pending"
+                ? $"Order {orderId} can be cancelled but is NOT cancelled yet. Ask the user to confirm using POST /orders/{orderId}/cancel."
+                : $"Order {orderId} cannot be cancelled because its status is '{order.Status}'.";
+        }
+
+        /// <summary>
+        /// Mthod to check if order with orderId can be cancelled or not
+        /// </summary>
+        /// <param name="orderId"></param>
+        /// <param name="ct"></param>
+        /// <returns>true/false</returns>
+        public Task<bool> CanCancelAsync(int orderId, CancellationToken ct) =>
+            _context.Orders.AnyAsync(o => o.Id == orderId && o.Status == "Pending", ct);
     }
 }
